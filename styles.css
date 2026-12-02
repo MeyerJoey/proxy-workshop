@@ -258,8 +258,7 @@ textarea:focus { border-color: var(--focus); outline: none; box-shadow: 0 0 0 3p
   .art-page { display: grid; grid-template-columns: repeat(3, 2.5in); gap: 0; margin: 0; break-after: page; }
   .art-page:last-child { break-after: auto; }
   .art-card, .art-card img { width: 2.5in; height: 3.5in; border-radius: 0; }
-  .art-card { outline: 0.25pt dashed #999; outline-offset: -0.25pt; }
-  .art-missing { border: 0.5pt dashed #000; color: #000; font-size: 9pt; }
+  .art-missing { color: #000; font-size: 9pt; }
 }
 
 /* ---------- Tabs ---------- */
