@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MTG Proxy Cost Calculator · CryCry Method</title>
+  <meta name="description" content="Estimate the cost per card and total batch cost of home-printed Magic: The Gathering proxies using the CryCry method.">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to calculator</a>
+
+  <header class="site-header">
+    <div>
+      <h1>Proxy Cost Calculator</h1>
+      <p class="subtitle">CryCry Method · home printing cost estimator</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" id="reset-btn" class="btn btn-ghost">Reset to Preset Defaults</button>
+      <button type="button" id="copy-btn" class="btn btn-primary">Copy Cost Summary</button>
+      <button type="button" id="print-btn" class="btn btn-ghost">Print / Save as PDF</button>
+    </div>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button type="button" id="tab-calc" class="tab is-active" role="tab" aria-selected="true" aria-controls="main" data-tab="calc">Cost &amp; Time</button>
+    <button type="button" id="tab-art" class="tab" role="tab" aria-selected="false" aria-controls="art-sheet" data-tab="art">Card Art</button>
+    <button type="button" id="tab-shop" class="tab" role="tab" aria-selected="false" aria-controls="shop-panel" data-tab="shop">Shop</button>
+    <button type="button" id="tab-decks" class="tab" role="tab" aria-selected="false" aria-controls="decks-panel" data-tab="decks">Deck Sheet</button>
+  </nav>
+
+  <main id="main" class="layout" role="tabpanel" aria-labelledby="tab-calc">
+    <!-- ============ INPUTS ============ -->
+    <section class="inputs" aria-label="Inputs">
+
+      <article class="card">
+        <h2>Decklist</h2>
+        <label class="field">
+          <span>Paste a list (e.g. "4 Lightning Bolt")</span>
+          <textarea id="decklist" rows="7" spellcheck="false" data-field="decklist" placeholder="4 Lightning Bolt&#10;4x Counterspell&#10;SB: 2 Negate"></textarea>
+        </label>
+        <p class="hint" id="decklist-summary"></p>
+        <ul class="warnings" id="decklist-warnings"></ul>
+        <label class="toggle">
+          <input type="checkbox" data-field="deckFromList">
+          <span>Use the list's card count as the deck size</span>
+        </label>
+      </article>
+
+      <article class="card">
+        <h2>Preset</h2>
+        <label class="field">
+          <span>Print workflow</span>
+          <select id="preset">
+            <option value="nonfoil">CryCry Non-Foil Laminated</option>
+            <option value="foil">CryCry Foil Laminated</option>
+            <option value="cardstock">No-Lamination Cardstock (ProxyJak-style)</option>
+            <option value="custom">Custom Setup</option>
+          </select>
+        </label>
+        <p class="hint">Presets fill in material values. Every number stays editable.</p>
+      </article>
+
+      <article class="card">
+        <h2>Batch / Deck Settings</h2>
+        <div class="chip-row" role="group" aria-label="Quick deck sizes">
+          <button type="button" class="chip" data-deck="60">60 Constructed</button>
+          <button type="button" class="chip" data-deck="100">100 Commander</button>
+          <button type="button" class="chip" data-deck="360">360 Cube</button>
+        </div>
+        <div class="grid-3">
+          <label class="field">
+            <span>Deck size (cards)</span>
+            <input id="deckSize" type="number" min="0" step="1" inputmode="numeric" data-field="deckSize">
+          </label>
+          <label class="field">
+            <span>Cards per sheet</span>
+            <input id="cardsPerSheet" type="number" min="1" step="1" inputmode="numeric" data-field="cardsPerSheet">
+          </label>
+          <label class="field">
+            <span>Spoilage buffer (%)</span>
+            <input id="bufferPct" type="number" min="0" step="0.5" inputmode="decimal" data-field="bufferPct">
+          </label>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" data-field="doubleSided">
+          <span>Double-sided printing <small>(2× ink per sheet)</small></span>
+        </label>
+      </article>
+
+      <article class="card">
+        <h2>Consumables</h2>
+
+        <fieldset class="material">
+          <legend>Paper / sticker sheets</legend>
+          <div class="grid-2">
+            <label class="field">
+              <span>Pack price ($)</span>
+              <input type="number" min="0" step="0.01" inputmode="decimal" data-field="paperPrice">
+            </label>
+            <label class="field">
+              <span>Sheets per pack</span>
+              <input type="number" min="0" step="1" inputmode="numeric" data-field="paperCount">
+            </label>
+          </div>
+          <p class="unit" data-unit="paper"></p>
+        </fieldset>
+
+        <fieldset class="material">
+          <legend>Laminating pouches</legend>
+          <label class="toggle">
+            <input type="checkbox" data-field="laminationEnabled">
+            <span>Laminate printed sheets</span>
+          </label>
+          <div class="grid-2">
+            <label class="field">
+              <span>Pack price ($)</span>
+              <input type="number" min="0" step="0.01" inputmode="decimal" data-field="pouchPrice" data-requires="laminationEnabled">
+            </label>
+            <label class="field">
+              <span>Pouches per pack</span>
+              <input type="number" min="0" step="1" inputmode="numeric" data-field="pouchCount" data-requires="laminationEnabled">
+            </label>
+          </div>
+          <p class="unit" data-unit="pouch"></p>
+        </fieldset>
+
+        <fieldset class="material">
+          <legend>Printer ink</legend>
+          <div class="grid-2">
+            <label class="field">
+              <span>Refill set price ($)</span>
+              <input type="number" min="0" step="0.01" inputmode="decimal" data-field="inkPrice">
+            </label>
+            <label class="field">
+              <span>Full-color pages per set</span>
+              <input type="number" min="0" step="1" inputmode="numeric" data-field="inkYield">
+            </label>
+          </div>
+          <p class="unit" data-unit="ink"></p>
+        </fieldset>
+
+        <fieldset class="material">
+          <legend>Optional card sleeves</legend>
+          <label class="toggle">
+            <input type="checkbox" data-field="sleevesEnabled">
+            <span>Count sleeves</span>
+          </label>
+          <div class="grid-2">
+            <label class="field">
+              <span>Pack price ($)</span>
+              <input type="number" min="0" step="0.01" inputmode="decimal" data-field="sleevePrice" data-requires="sleevesEnabled">
+            </label>
+            <label class="field">
+              <span>Sleeves per pack</span>
+              <input type="number" min="0" step="1" inputmode="numeric" data-field="sleeveCount" data-requires="sleevesEnabled">
+            </label>
+          </div>
+          <p class="unit" data-unit="sleeve"></p>
+        </fieldset>
+      </article>
+
+      <article class="card">
+        <h2>Comparison</h2>
+        <label class="field">
+          <span>Commercial proxy price ($ per card)</span>
+          <input type="number" min="0" step="0.01" inputmode="decimal" data-field="benchmarkPerCard">
+        </label>
+      </article>
+
+      <article class="card">
+        <h2>Time &amp; labor</h2>
+        <div class="grid-2">
+          <label class="field">
+            <span>Hourly rate ($)</span>
+            <input type="number" min="0" step="0.5" inputmode="decimal" data-field="hourlyRate">
+          </label>
+          <label class="field">
+            <span>Setup &amp; teardown (min)</span>
+            <input type="number" min="0" step="1" inputmode="decimal" data-field="setupMinutes">
+          </label>
+          <label class="field">
+            <span>Print &amp; feed (min / sheet)</span>
+            <input type="number" min="0" step="0.1" inputmode="decimal" data-field="printMinPerSheet">
+          </label>
+          <label class="field">
+            <span>Laminate (min / sheet)</span>
+            <input type="number" min="0" step="0.1" inputmode="decimal" data-field="laminateMinPerSheet" data-requires="laminationEnabled">
+          </label>
+          <label class="field">
+            <span>Cut (sec / card)</span>
+            <input type="number" min="0" step="1" inputmode="decimal" data-field="cutSecPerCard">
+          </label>
+          <label class="field">
+            <span>Sort &amp; check (sec / card)</span>
+            <input type="number" min="0" step="1" inputmode="decimal" data-field="sortSecPerCard">
+          </label>
+          <label class="field">
+            <span>Sleeve (sec / card)</span>
+            <input type="number" min="0" step="1" inputmode="decimal" data-field="sleeveSecPerCard" data-requires="sleevesEnabled">
+          </label>
+          <label class="field">
+            <span>Round corners (sec / card)</span>
+            <input type="number" min="0" step="1" inputmode="decimal" data-field="cornerSecPerCard" data-requires="cornersEnabled">
+          </label>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" data-field="cornersEnabled">
+          <span>Round corners by hand or with a rounder</span>
+        </label>
+        <p class="hint">Rough defaults. Time yourself on one sheet and adjust.</p>
+      </article>
+
+      <details class="card collapsible" id="equipment-section">
+        <summary>
+          <span>Optional equipment amortization</span>
+          <span class="badge" id="equipment-status">Off</span>
+        </summary>
+        <label class="toggle">
+          <input type="checkbox" data-field="equipmentEnabled">
+          <span>Include hardware in the all-in cost</span>
+        </label>
+        <label class="field">
+          <span>Lifetime card target</span>
+          <input type="number" min="1" step="1" inputmode="numeric" data-field="lifetimeCards" data-requires="equipmentEnabled">
+        </label>
+        <div class="grid-2">
+          <label class="field">
+            <span>Inkjet printer ($)</span>
+            <input type="number" min="0" step="0.01" inputmode="decimal" data-field="printerPrice" data-requires="equipmentEnabled">
+          </label>
+          <label class="field">
+            <span>Thermal laminator ($)</span>
+            <input type="number" min="0" step="0.01" inputmode="decimal" data-field="laminatorPrice" data-requires="equipmentEnabled">
+          </label>
+          <label class="field">
+            <span>Cutting tool ($)</span>
+            <input type="number" min="0" step="0.01" inputmode="decimal" data-field="cutterPrice" data-requires="equipmentEnabled">
+            <small class="hint">Rotary trimmer, guillotine, or Silhouette cutter</small>
+          </label>
+          <label class="field">
+            <span>Corner rounder ($)</span>
+            <input type="number" min="0" step="0.01" inputmode="decimal" data-field="cornerPrice" data-requires="equipmentEnabled">
+          </label>
+        </div>
+      </details>
+    </section>
+
+    <!-- ============ OUTPUTS ============ -->
+    <section class="outputs" aria-label="Results">
+
+      <div class="hero">
+        <article class="metric metric-hero">
+          <span class="metric-label">Cost per card (consumables)</span>
+          <strong class="metric-value num" id="out-cpc">$0.00 / card</strong>
+          <span class="metric-sub" id="out-cpc-sub"></span>
+        </article>
+        <article class="metric">
+          <span class="metric-label">Total batch cost</span>
+          <strong class="metric-value num" id="out-total">$0.00</strong>
+          <span class="metric-sub" id="out-total-sub"></span>
+        </article>
+        <article class="metric">
+          <span class="metric-label">All-in cost per card</span>
+          <strong class="metric-value num" id="out-allin">—</strong>
+          <span class="metric-sub" id="out-allin-sub"></span>
+        </article>
+        <article class="metric">
+          <span class="metric-label">Sheets &amp; pouches needed</span>
+          <strong class="metric-value num" id="out-sheets">0 sheets</strong>
+          <span class="metric-sub" id="out-pouches"></span>
+        </article>
+      </div>
+
+      <article class="card">
+        <div class="card-head">
+          <h2>Estimated time &amp; labor</h2>
+          <span class="badge" id="lab-rate"></span>
+        </div>
+        <dl class="kv">
+          <div><dt>Hands-on time</dt><dd class="num" id="lab-time">0m</dd></div>
+          <div><dt>Labor cost</dt><dd class="num" id="lab-cost">$0.00</dd></div>
+          <div><dt>Labor per card</dt><dd class="num" id="lab-per-card">$0.00 / card</dd></div>
+          <div class="kv-strong"><dt>Total incl. labor</dt><dd class="num" id="lab-total">$0.00</dd></div>
+        </dl>
+        <p class="hint" id="lab-total-sub"></p>
+        <div class="table-wrap">
+          <table class="breakdown">
+            <thead>
+              <tr><th scope="col">Step</th><th scope="col" class="num">Time</th></tr>
+            </thead>
+            <tbody id="labor-body"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="card">
+        <h2>Itemized breakdown</h2>
+        <div class="stack-bar" id="stack-bar" role="img" aria-label="Cost share by category"></div>
+        <div class="table-wrap">
+          <table class="breakdown">
+            <thead>
+              <tr><th scope="col">Category</th><th scope="col" class="num">Cost</th><th scope="col" class="num">Share</th></tr>
+            </thead>
+            <tbody id="breakdown-body"></tbody>
+            <tfoot>
+              <tr><th scope="row">Total</th><td class="num" id="bd-total">$0.00</td><td class="num" id="bd-total-pct">0.0%</td></tr>
+            </tfoot>
+          </table>
+        </div>
+      </article>
+
+      <article class="card">
+        <h2>Savings vs. commercial</h2>
+        <dl class="kv">
+          <div><dt>Commercial cost</dt><dd class="num" id="sv-commercial">$0.00</dd></div>
+          <div><dt>Home print cost</dt><dd class="num" id="sv-home">$0.00</dd></div>
+          <div class="kv-strong"><dt>Total saved</dt><dd class="num" id="sv-saved">$0.00</dd></div>
+          <div><dt>Break-even</dt><dd class="num" id="sv-breakeven">—</dd></div>
+        </dl>
+        <p class="hint" id="sv-note"></p>
+      </article>
+    </section>
+  </main>
+
+  <section id="art-sheet" class="art-sheet" role="tabpanel" aria-labelledby="tab-art" hidden>
+    <div class="art-toolbar">
+      <div>
+        <h2 id="art-title">Card art</h2>
+        <p class="hint">Images from Scryfall's free API. Each card is repeated to match your decklist. Click a card to choose its printing.</p>
+      </div>
+      <div class="art-actions">
+        <label class="field">
+          <span>Image</span>
+          <select data-field="artMode">
+            <option value="full">Full card</option>
+            <option value="crop">Art crop only</option>
+          </select>
+        </label>
+        <button type="button" id="art-load" class="btn btn-ghost">Load card art</button>
+        <button type="button" id="art-print" class="btn btn-primary">Print art sheet</button>
+      </div>
+    </div>
+    <p id="art-status" class="status-line" role="status" aria-live="polite"></p>
+    <div id="art-sheet-body"></div>
+  </section>
+
+  <section id="shop-panel" class="shop" role="tabpanel" aria-labelledby="tab-shop" hidden>
+    <article class="card">
+      <h2>Shopping list for this batch</h2>
+      <p class="hint">Packs needed for your current deck and settings. Pack sizes and prices come from the calculator inputs.</p>
+      <div class="table-wrap">
+        <table class="breakdown shop-table" id="shop-table"></table>
+      </div>
+      <p class="shop-total" id="shop-total"></p>
+    </article>
+
+    <h2 class="shop-heading">Where to get the supplies</h2>
+    <div id="shop-categories" class="shop-categories"></div>
+
+    <p class="hint">Search links open Amazon and Google Shopping. The calculator doesn't track stock or live prices, so check the product spec (size, weight, pack count, printer compatibility) before you buy.</p>
+  </section>
+
+  <section id="decks-panel" class="decks-panel" role="tabpanel" aria-labelledby="tab-decks" hidden>
+    <div class="art-toolbar">
+      <div>
+        <h2>Deck lists (up to 7)</h2>
+        <p class="hint">Enter each decklist, or copy one from <a href="https://www.mtgtop8.com/" target="_blank" rel="noopener noreferrer">mtgtop8</a>. The sheet shows every unique card as a strip with its name and mana cost, like the top of the card.</p>
+      </div>
+      <div class="art-actions">
+        <button type="button" id="decks-load" class="btn btn-ghost">Load card data</button>
+        <button type="button" id="decks-print" class="btn btn-primary">Print deck sheet</button>
+      </div>
+    </div>
+    <p id="decks-status" class="status-line" role="status" aria-live="polite"></p>
+    <div id="deck-editors" class="deck-editors"></div>
+  </section>
+
+  <section id="deck-sheet" class="deck-sheet" aria-label="Deck sheet preview" hidden></section>
+
+  <dialog id="art-picker" class="art-picker" aria-labelledby="picker-title">
+    <div class="picker-head">
+      <h2 id="picker-title">Printings</h2>
+      <button type="button" id="picker-close" class="btn btn-ghost">Close</button>
+    </div>
+    <p class="hint" id="picker-hint"></p>
+    <div id="picker-body" class="picker-grid"></div>
+  </dialog>
+
+  <!-- Filled on demand by "Print / Save as PDF"; only visible when printing. -->
+  <div id="print-sheet" class="print-sheet" aria-hidden="true"></div>
+
+  <footer class="site-footer">
+    <p>Estimates only. Prices and page yields are yours to enter; nothing is sent anywhere, and your values are saved in this browser.</p>
+  </footer>
+</body>
+</html>
