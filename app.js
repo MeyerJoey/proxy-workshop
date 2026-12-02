@@ -875,6 +875,8 @@
   $('art-print').addEventListener('click', printArt);
   $('decks-load').addEventListener('click', loadDeckData);
   $('decks-print').addEventListener('click', printDecks);
+  $('buy-deck').addEventListener('change', renderBuyDeck);
+  $('buy-copy').addEventListener('click', copyBuyLines);
 
   const artBody = $('art-sheet-body');
   artBody.addEventListener('click', (e) => {
@@ -1529,6 +1531,62 @@
     printMode('print-decks', `Deck Sheet - ${todayIso()}`);
   }
 
+  /* ---------- Buy a deck (TCGplayer Mass Entry) ---------- */
+
+  const TCG_SEARCH_URL = 'https://www.tcgplayer.com/search/magic/product?q=';
+
+  // Mass Entry takes one "qty name" line per card.
+  function massEntryLines(list) {
+    return uniqueCards(list).map((card) => `${card.qty} ${card.name}`).join('\n');
+  }
+
+  function setBuyHint(message) {
+    $('buy-hint').textContent = message;
+  }
+
+  function renderBuyDeck() {
+    const select = $('buy-deck');
+    const previous = select.value;
+    const filled = decks
+      .map((deck, slot) => ({ slot, deck }))
+      .filter(({ deck }) => parseDecklist(deck.list).total > 0);
+
+    select.replaceChildren(...filled.map(({ slot, deck }) =>
+      new Option(`${slot + 1}. ${deck.name || `Deck ${slot + 1}`}`, String(slot))));
+    if (filled.some(({ slot }) => String(slot) === previous)) select.value = previous;
+
+    const current = decks[Number(select.value)];
+    const hasDeck = Boolean(current) && parseDecklist(current.list).total > 0;
+    $('buy-lines').value = hasDeck ? massEntryLines(current.list) : '';
+    $('buy-copy').disabled = !hasDeck;
+    setBuyHint(hasDeck
+      ? 'Sideboard lines are included, so remove any cards you do not want to buy.'
+      : 'Enter a decklist on the Deck Sheet tab first.');
+
+    $('buy-links').replaceChildren(...(hasDeck ? uniqueCards(current.list).map((card) => {
+      const link = document.createElement('a');
+      link.href = TCG_SEARCH_URL + encodeURIComponent(card.name);
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = `${card.qty}× ${card.name}`;
+      return link;
+    }) : []));
+  }
+
+  async function copyBuyLines() {
+    const text = $('buy-lines').value;
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setBuyHint('Copied. Paste it into TCGplayer Mass Entry.');
+    } catch (err) {
+      $('buy-lines').select();
+      setBuyHint(document.execCommand('copy')
+        ? 'Copied. Paste it into TCGplayer Mass Entry.'
+        : 'Select the lines and copy them manually.');
+    }
+  }
+
   /* ---------- Tabs ---------- */
 
   const TABS = {
@@ -1536,6 +1594,7 @@
     art: { tab: 'tab-art', panel: 'art-sheet' },
     shop: { tab: 'tab-shop', panel: 'shop-panel' },
     decks: { tab: 'tab-decks', panel: ['decks-panel', 'deck-sheet'] },
+    credits: { tab: 'tab-credits', panel: 'credits-panel' },
   };
 
   function setTab(name) {
@@ -1544,6 +1603,7 @@
       $(ids.tab).classList.toggle('is-active', active);
       $(ids.tab).setAttribute('aria-selected', String(active));
       [].concat(ids.panel).forEach((id) => { $(id).hidden = !active; });
+      if (active && name === 'shop') renderBuyDeck();
     });
   }
 

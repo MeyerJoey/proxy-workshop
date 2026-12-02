@@ -423,6 +423,14 @@ textarea:focus { border-color: var(--focus); outline: none; box-shadow: 0 0 0 3p
   .pip { border-color: #000; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
+/* ---------- Buy a deck ---------- */
+.buy-lines {
+  min-height: 150px; font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; color: var(--text);
+  background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 8px; padding: 9px 10px;
+  width: 100%; resize: vertical;
+}
+.buy-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0 6px; }
+
 /* ---------- Shop ---------- */
 .shop { max-width: 1200px; margin: 0 auto; padding: 24px 24px 32px; display: flex; flex-direction: column; gap: 16px; }
 .shop-heading { margin-top: 8px; }

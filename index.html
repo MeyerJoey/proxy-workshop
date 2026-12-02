@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MTG Proxy Cost Calculator · CryCry Method</title>
+  <title>Proxy Workshop - print proxies, estimate costs, buy the rest</title>
   <meta name="description" content="Estimate the cost per card and total batch cost of home-printed Magic: The Gathering proxies using the CryCry method.">
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
@@ -13,8 +13,8 @@
 
   <header class="site-header">
     <div>
-      <h1>Proxy Cost Calculator</h1>
-      <p class="subtitle">CryCry Method · home printing cost estimator</p>
+      <h1>Proxy Workshop</h1>
+      <p class="subtitle">Print proxies at home, estimate the cost, and buy the rest</p>
     </div>
     <div class="header-actions">
       <button type="button" id="reset-btn" class="btn btn-ghost">Reset to Preset Defaults</button>
@@ -29,6 +29,7 @@
     <button type="button" id="tab-art" class="tab" role="tab" aria-selected="false" aria-controls="art-sheet" data-tab="art">Card Art</button>
     <button type="button" id="tab-shop" class="tab" role="tab" aria-selected="false" aria-controls="shop-panel" data-tab="shop">Shop</button>
     <button type="button" id="tab-decks" class="tab" role="tab" aria-selected="false" aria-controls="decks-panel" data-tab="decks">Deck Sheet</button>
+    <button type="button" id="tab-credits" class="tab" role="tab" aria-selected="false" aria-controls="credits-panel" data-tab="credits">Credits</button>
   </nav>
 
   <main id="main" class="layout" role="tabpanel" aria-labelledby="tab-calc">
@@ -357,6 +358,22 @@
       <p class="shop-total" id="shop-total"></p>
     </article>
 
+    <article class="card">
+      <h2>Buy a deck on TCGplayer</h2>
+      <p class="hint">Pick a deck and copy its list, then paste it into TCGplayer Mass Entry. Each card also has a search link. Choose the printings and conditions you want on TCGplayer.</p>
+      <label class="field">
+        <span>Deck</span>
+        <select id="buy-deck"></select>
+      </label>
+      <textarea id="buy-lines" class="buy-lines" rows="8" readonly spellcheck="false" aria-label="Lines for TCGplayer Mass Entry"></textarea>
+      <div class="buy-actions">
+        <button type="button" id="buy-copy" class="btn btn-primary">Copy list</button>
+        <a id="buy-open" class="btn btn-ghost" href="https://www.tcgplayer.com/massentry" target="_blank" rel="noopener noreferrer">Open TCGplayer Mass Entry</a>
+      </div>
+      <p class="hint" id="buy-hint"></p>
+      <div id="buy-links" class="shop-links"></div>
+    </article>
+
     <h2 class="shop-heading">Where to get the supplies</h2>
     <div id="shop-categories" class="shop-categories"></div>
 
@@ -388,6 +405,42 @@
     <p class="hint" id="picker-hint"></p>
     <div id="picker-body" class="picker-grid"></div>
   </dialog>
+
+  <section id="credits-panel" class="shop" role="tabpanel" aria-labelledby="tab-credits" hidden>
+    <h2 class="shop-heading">Influences and sources</h2>
+    <div class="shop-categories">
+      <article class="card">
+        <h3>Metadeck.me</h3>
+        <p class="hint">Layout inspiration for the deck sheet: numbered rows of card title bars on a 3 x 3 grid.</p>
+        <div class="shop-links"><a href="https://metadeck.me" target="_blank" rel="noopener noreferrer">metadeck.me</a></div>
+      </article>
+      <article class="card">
+        <h3>CryCry</h3>
+        <p class="hint">The proxy printing method behind the calculator's presets (non-foil and foil laminated, and cardstock).</p>
+      </article>
+      <article class="card">
+        <h3>mtgtop8</h3>
+        <p class="hint">Tournament decklists. Copy a list from a deck page into the Deck Sheet.</p>
+        <div class="shop-links"><a href="https://www.mtgtop8.com/" target="_blank" rel="noopener noreferrer">mtgtop8.com</a></div>
+      </article>
+      <article class="card">
+        <h3>MTGStocks</h3>
+        <p class="hint">Card price history, for checking what a card is worth before you buy.</p>
+        <div class="shop-links"><a href="https://www.mtgstocks.com" target="_blank" rel="noopener noreferrer">mtgstocks.com</a></div>
+      </article>
+      <article class="card">
+        <h3>Scryfall</h3>
+        <p class="hint">Card data, card images, mana symbols, and printings, through its free API.</p>
+        <div class="shop-links"><a href="https://scryfall.com" target="_blank" rel="noopener noreferrer">scryfall.com</a></div>
+      </article>
+      <article class="card">
+        <h3>TCGplayer</h3>
+        <p class="hint">Where the buy links go. Mass Entry takes a copied decklist.</p>
+        <div class="shop-links"><a href="https://www.tcgplayer.com/massentry" target="_blank" rel="noopener noreferrer">Mass Entry</a></div>
+      </article>
+    </div>
+    <p class="hint">Magic: The Gathering, its card names, and its card art belong to Wizards of the Coast. Proxy Workshop is an unofficial fan tool for personal printing.</p>
+  </section>
 
   <!-- Filled on demand by "Print / Save as PDF"; only visible when printing. -->
   <div id="print-sheet" class="print-sheet" aria-hidden="true"></div>
