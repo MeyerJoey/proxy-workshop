@@ -338,6 +338,7 @@
           <select data-field="artMode">
             <option value="full">Full card</option>
             <option value="crop">Art crop only</option>
+            <option value="text">No art (card text)</option>
           </select>
         </label>
         <button type="button" id="art-load" class="btn btn-ghost">Load card art</button>
@@ -358,22 +359,6 @@
       <p class="shop-total" id="shop-total"></p>
     </article>
 
-    <article class="card">
-      <h2>Buy a deck on TCGplayer</h2>
-      <p class="hint">Pick a deck and copy its list, then paste it into TCGplayer Mass Entry. Each card also has a search link. Choose the printings and conditions you want on TCGplayer.</p>
-      <label class="field">
-        <span>Deck</span>
-        <select id="buy-deck"></select>
-      </label>
-      <textarea id="buy-lines" class="buy-lines" rows="8" readonly spellcheck="false" aria-label="Lines for TCGplayer Mass Entry"></textarea>
-      <div class="buy-actions">
-        <button type="button" id="buy-copy" class="btn btn-primary">Copy list</button>
-        <a id="buy-open" class="btn btn-ghost" href="https://www.tcgplayer.com/massentry" target="_blank" rel="noopener noreferrer">Open TCGplayer Mass Entry</a>
-      </div>
-      <p class="hint" id="buy-hint"></p>
-      <div id="buy-links" class="shop-links"></div>
-    </article>
-
     <h2 class="shop-heading">Where to get the supplies</h2>
     <div id="shop-categories" class="shop-categories"></div>
 
@@ -387,15 +372,21 @@
         <p class="hint">Enter each decklist, or copy one from <a href="https://www.mtgtop8.com/" target="_blank" rel="noopener noreferrer">mtgtop8</a>. The sheet shows every unique card as a strip with its name and mana cost, like the top of the card.</p>
       </div>
       <div class="art-actions">
-        <button type="button" id="decks-load" class="btn btn-ghost">Load card data</button>
+        
         <button type="button" id="decks-print" class="btn btn-primary">Print deck sheet</button>
       </div>
     </div>
-    <p id="decks-status" class="status-line" role="status" aria-live="polite"></p>
+    
     <div id="deck-editors" class="deck-editors"></div>
   </section>
 
-  <section id="deck-sheet" class="deck-sheet" aria-label="Deck sheet preview" hidden></section>
+  <section id="deck-sheet" class="deck-sheet" aria-label="Deck sheet preview" hidden>
+    <div class="sheet-toolbar">
+      <button type="button" id="decks-load" class="btn btn-ghost">Load card data</button>
+      <p id="decks-status" class="status-line" role="status" aria-live="polite"></p>
+    </div>
+    <div id="deck-sheet-body"></div>
+  </section>
 
   <dialog id="art-picker" class="art-picker" aria-labelledby="picker-title">
     <div class="picker-head">
@@ -417,6 +408,7 @@
       <article class="card">
         <h3>CryCry</h3>
         <p class="hint">The proxy printing method behind the calculator's presets (non-foil and foil laminated, and cardstock).</p>
+      <div class="shop-links"><a href="https://www.youtube.com/@Crycryproxy" target="_blank" rel="noopener noreferrer">YouTube: @Crycryproxy</a></div>
       </article>
       <article class="card">
         <h3>mtgtop8</h3>

@@ -686,15 +686,81 @@
     return copies;
   }
 
+  // Everything printed on a card face, from one Scryfall card (or the front face of a double-faced card).
   function artFromCard(card) {
     const images = card.image_uris || ((card.card_faces || [])[0] || {}).image_uris;
     if (!images) return null;
+    const faces = card.card_faces || [];
+    const face = faces[0] || card;
+    const isLand = /\bLand\b/.test(card.type_line || face.type_line || '');
+    let pt = '';
+    if (face.power && face.toughness) pt = `${face.power}/${face.toughness}`;
+    else if (face.loyalty) pt = `Loyalty ${face.loyalty}`;
     return {
       name: card.name,
       full: images.large || images.normal,
       crop: images.art_crop || images.normal,
       thumb: images.normal || images.large,
+      faceName: face.name || card.name,
+      manaCost: card.mana_cost || face.mana_cost || '',
+      typeLine: face.type_line || card.type_line || '',
+      oracle: card.oracle_text || face.oracle_text || '',
+      pt,
+      // Lands are coloured by what they produce; other cards by colour identity.
+      colors: isLand ? (card.produced_mana || face.produced_mana || []) : (card.color_identity || []),
     };
+  }
+
+  const FRAME_COLORS = { W: '#f8f6d8', U: '#aae0fa', B: '#bab1ab', R: '#f9aa8f', G: '#9bd3ae' };
+
+  // Colourless grey, one colour, two colours blended, or gold for three or more.
+  function frameBackground(colors) {
+    const known = colors.filter((c) => FRAME_COLORS[c]);
+    if (!known.length) return '#e6e2d6';
+    if (known.length === 1) return FRAME_COLORS[known[0]];
+    if (known.length === 2) return `linear-gradient(135deg, ${FRAME_COLORS[known[0]]} 50%, ${FRAME_COLORS[known[1]]} 50%)`;
+    return '#e6cf6e';
+  }
+
+  // A printable card face with no art: name, cost, type, rules text, and power/toughness.
+  function textCardElement(art) {
+    const card = document.createElement('div');
+    card.className = 'text-card';
+    card.style.background = frameBackground(art.colors || []);
+
+    const title = document.createElement('div');
+    title.className = 'tc-title';
+    title.innerHTML = `<span class="tc-name">${esc(art.faceName || art.name)}</span><span class="tc-cost">${manaPips(art.manaCost)}</span>`;
+
+    const type = document.createElement('div');
+    type.className = 'tc-type';
+    type.textContent = art.typeLine;
+
+    const text = document.createElement('div');
+    text.className = 'tc-text fit-text';
+    text.innerHTML = manaPips(art.oracle).replace(/\n/g, '<br>');
+
+    card.append(title, type, text);
+    if (art.pt) {
+      const pt = document.createElement('div');
+      pt.className = 'tc-pt';
+      pt.textContent = art.pt;
+      card.appendChild(pt);
+    }
+    return card;
+  }
+
+  // Shrinks rules text until it fits its box on the card (down to 4.5px).
+  function fitTextBoxes() {
+    document.querySelectorAll('#art-sheet .fit-text').forEach((el) => {
+      if (!el.clientHeight) return;
+      let size = 8;
+      el.style.fontSize = `${size}px`;
+      while (el.scrollHeight > el.clientHeight && size > 4.5) {
+        size -= 0.5;
+        el.style.fontSize = `${size}px`;
+      }
+    });
   }
 
   async function fetchArt(names) {
@@ -753,7 +819,9 @@
         cell.dataset.name = name;
         if (artOverride.has(key)) cell.classList.add('is-custom');
         const art = artOverride.get(key) || artByName.get(key);
-        if (art) {
+        if (art && s.artMode === 'text') {
+          cell.appendChild(textCardElement(art));
+        } else if (art) {
           const img = document.createElement('img');
           img.alt = art.name;
           img.src = s.artMode === 'crop' ? art.crop : art.full;
@@ -766,6 +834,7 @@
       });
       body.appendChild(page);
     }
+    fitTextBoxes();
   }
 
   async function loadArt() {
@@ -780,6 +849,7 @@
     setArtStatus(`Fetching art for ${list.unique} unique cards from Scryfall…`);
     try {
       const names = list.entries.map((entry) => entry.name);
+      await loadSymbols().catch(() => {}); // symbols draw the mana on text cards
       await fetchArt(names);
       renderArtSheet(state);
       const missing = [...new Set(names.filter((name) => !artByName.get(name.toLowerCase())))];
@@ -875,8 +945,6 @@
   $('art-print').addEventListener('click', printArt);
   $('decks-load').addEventListener('click', loadDeckData);
   $('decks-print').addEventListener('click', printDecks);
-  $('buy-deck').addEventListener('change', renderBuyDeck);
-  $('buy-copy').addEventListener('click', copyBuyLines);
 
   const artBody = $('art-sheet-body');
   artBody.addEventListener('click', (e) => {
@@ -1345,7 +1413,7 @@
   }
 
   function renderDeckSheet() {
-    const sheet = $('deck-sheet');
+    const sheet = $('deck-sheet-body');
     sheet.replaceChildren();
 
     const filled = decks
@@ -1494,7 +1562,18 @@
         renderDeckSheet();
       });
 
-      editor.append(title, nameLabel, listLabel, count);
+      const actions = document.createElement('div');
+      actions.className = 'deck-actions';
+      const note = document.createElement('p');
+      note.className = 'hint buy-note';
+      const buy = document.createElement('button');
+      buy.type = 'button';
+      buy.className = 'btn btn-primary';
+      buy.textContent = 'Copy list & open TCGplayer';
+      buy.addEventListener('click', () => buyDeckOnTcgplayer(deck, note));
+      actions.append(note, buy);
+
+      editor.append(title, nameLabel, listLabel, count, actions);
     }
 
     drawSlots();
@@ -1531,60 +1610,49 @@
     printMode('print-decks', `Deck Sheet - ${todayIso()}`);
   }
 
-  /* ---------- Buy a deck (TCGplayer Mass Entry) ---------- */
+  /* ---------- Buy on TCGplayer (button on each deck in the Deck Sheet) ---------- */
 
-  const TCG_SEARCH_URL = 'https://www.tcgplayer.com/search/magic/product?q=';
+  const MASS_ENTRY_URL = 'https://www.tcgplayer.com/massentry';
 
   // Mass Entry takes one "qty name" line per card.
   function massEntryLines(list) {
     return uniqueCards(list).map((card) => `${card.qty} ${card.name}`).join('\n');
   }
 
-  function setBuyHint(message) {
-    $('buy-hint').textContent = message;
+  // Resolves true when the text reached the clipboard, falling back to a hidden textarea.
+  function copyText(text) {
+    return navigator.clipboard.writeText(text).then(() => true, () => {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      return ok;
+    });
   }
 
-  function renderBuyDeck() {
-    const select = $('buy-deck');
-    const previous = select.value;
-    const filled = decks
-      .map((deck, slot) => ({ slot, deck }))
-      .filter(({ deck }) => parseDecklist(deck.list).total > 0);
-
-    select.replaceChildren(...filled.map(({ slot, deck }) =>
-      new Option(`${slot + 1}. ${deck.name || `Deck ${slot + 1}`}`, String(slot))));
-    if (filled.some(({ slot }) => String(slot) === previous)) select.value = previous;
-
-    const current = decks[Number(select.value)];
-    const hasDeck = Boolean(current) && parseDecklist(current.list).total > 0;
-    $('buy-lines').value = hasDeck ? massEntryLines(current.list) : '';
-    $('buy-copy').disabled = !hasDeck;
-    setBuyHint(hasDeck
-      ? 'Sideboard lines are included, so remove any cards you do not want to buy.'
-      : 'Enter a decklist on the Deck Sheet tab first.');
-
-    $('buy-links').replaceChildren(...(hasDeck ? uniqueCards(current.list).map((card) => {
-      const link = document.createElement('a');
-      link.href = TCG_SEARCH_URL + encodeURIComponent(card.name);
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.textContent = `${card.qty}× ${card.name}`;
-      return link;
-    }) : []));
-  }
-
-  async function copyBuyLines() {
-    const text = $('buy-lines').value;
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      setBuyHint('Copied. Paste it into TCGplayer Mass Entry.');
-    } catch (err) {
-      $('buy-lines').select();
-      setBuyHint(document.execCommand('copy')
-        ? 'Copied. Paste it into TCGplayer Mass Entry.'
-        : 'Select the lines and copy them manually.');
+  // Copies the deck's Mass Entry lines and opens TCGplayer Mass Entry in a new tab.
+  // The tab opens first, so browsers treat it as a click and don't block it.
+  function buyDeckOnTcgplayer(deck, note) {
+    if (!uniqueCards(deck.list).length) {
+      note.textContent = 'Enter a decklist first.';
+      return;
     }
+    const opened = window.open(MASS_ENTRY_URL, '_blank', 'noopener,noreferrer');
+    note.textContent = opened
+      ? 'Copying the list…'
+      : 'Your browser blocked the tab. Allow pop-ups for this site, then try again.';
+    copyText(massEntryLines(deck.list)).then((ok) => {
+      if (opened) {
+        note.textContent = ok
+          ? 'List copied. Paste it into TCGplayer Mass Entry.'
+          : 'Copy failed. Select the list and copy it by hand.';
+      }
+    });
   }
 
   /* ---------- Tabs ---------- */
@@ -1603,7 +1671,7 @@
       $(ids.tab).classList.toggle('is-active', active);
       $(ids.tab).setAttribute('aria-selected', String(active));
       [].concat(ids.panel).forEach((id) => { $(id).hidden = !active; });
-      if (active && name === 'shop') renderBuyDeck();
+      if (active && name === 'art') fitTextBoxes();
     });
   }
 
